@@ -172,7 +172,7 @@ npm install jspdf jspdf-autotable xlsx
 
 ## ✅ Future Enhancements
 
-* ✅ Auto-calc of first payment date
+* ⏳ Auto-calc of first payment date
 * ✅ Notes section for funding team
 * ✅ Priority rotation logic
 * ⏳ Authentication & roles
