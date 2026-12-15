@@ -93,3 +93,19 @@ async def test_get_application_by_id(client):
     resp = await client.get(f"/applications/{app_id}")
     assert resp.status_code == 200 and resp.json()["_id"] == app_id
     assert (await client.get("/applications/507f1f77bcf86cd799439011")).status_code == 404
+
+
+async def test_report_date_range_includes_the_end_date(client):
+    from datetime import datetime, timedelta
+
+    await create(client)
+    today = datetime.utcnow().date()
+    one_day = {"start_date": today.isoformat(), "end_date": today.isoformat()}
+    assert (await client.get("/report", params=one_day)).json()["total"] == 1
+
+    yesterday = {"start_date": (today - timedelta(days=1)).isoformat(),
+                 "end_date": (today - timedelta(days=1)).isoformat()}
+    assert (await client.get("/report", params=yesterday)).json()["total"] == 0
+
+    assert (await client.get("/report", params={"end_date": today.isoformat()})).json()["total"] == 1
+    assert (await client.get("/report", params={"start_date": "not-a-date"})).status_code == 400

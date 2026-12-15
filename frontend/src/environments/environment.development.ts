@@ -1,5 +1,6 @@
 export const environment = {
     production: false,
-    useMockService: true,
+    // true = built-in sample data, no backend needed (nothing is saved)
+    useMockService: false,
     apiUrl: 'http://localhost:8000'
   };

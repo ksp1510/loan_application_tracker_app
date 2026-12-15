@@ -226,8 +226,10 @@ export class ReportsComponent implements OnInit {
   }
 
   // Utility methods
+  /** YYYY-MM-DD in the user's timezone (toISOString() would shift it to UTC and can change the day). */
   private formatDate(date: Date): string {
-    return date.toISOString().split('T')[0];
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   }
 
   formatCurrency(amount: number): string {

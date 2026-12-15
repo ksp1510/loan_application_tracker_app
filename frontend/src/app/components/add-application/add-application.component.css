@@ -20,6 +20,7 @@
 /* Form Layout */
 .form-row {
   display: flex;
+  flex-wrap: wrap; /* 6-8 fields per row don't fit the card; wrap instead of overflowing it */
   gap: 16px;
   margin-bottom: 16px;
   align-items: flex-start;

@@ -15,7 +15,7 @@ Conventions used:
 
 
 import io
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
@@ -217,6 +217,28 @@ async def list_files(
 
 
 # =============================================================================
+def application_date_filter(start_date: Optional[str], end_date: Optional[str]) -> dict:
+    """
+    Mongo filter for an inclusive date range on `application_date`.
+
+    A date-only end date (YYYY-MM-DD) covers that whole day, so applications made on
+    the end date are included. Either bound may be left out. Bad dates give a 400.
+    """
+    date_filter: dict = {}
+    try:
+        if start_date:
+            date_filter["$gte"] = datetime.fromisoformat(start_date)
+        if end_date:
+            end = datetime.fromisoformat(end_date)
+            if len(end_date) == 10:  # date only: include the whole day
+                date_filter["$lt"] = end + timedelta(days=1)
+            else:
+                date_filter["$lte"] = end
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Dates must be ISO 8601, e.g. 2026-12-31.")
+    return date_filter
+
+
 # Reporting
 # =============================================================================
 
@@ -252,11 +274,9 @@ async def get_filtered_applications(
     query = {}
     if status:
         query["status"] = status
-    if start_date and end_date:
-        query["application_date"] = {
-            "$gte": datetime.fromisoformat(start_date),
-            "$lte": datetime.fromisoformat(end_date),
-        }
+    date_filter = application_date_filter(start_date, end_date)
+    if date_filter:
+        query["application_date"] = date_filter
 
     total = await db.applications.count_documents(query)
     results_cursor = db.applications.find(query).skip(skip).limit(limit)
@@ -296,11 +316,9 @@ async def download_report(
     query = {}
     if status:
         query["status"] = status
-    if start_date and end_date:
-        query["application_date"] = {
-            "$gte": datetime.fromisoformat(start_date),
-            "$lte": datetime.fromisoformat(end_date),
-        }
+    date_filter = application_date_filter(start_date, end_date)
+    if date_filter:
+        query["application_date"] = date_filter
 
     data = await db.applications.find(query).to_list(length=None)
     for doc in data:

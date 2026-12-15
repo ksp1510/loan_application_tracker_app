@@ -138,7 +138,9 @@ npx ng serve --open
 ```
 
 
-* App: `http://localhost:4200`
+* App: `http://localhost:4200`, talking to the API on `http://localhost:8000` (start the backend first).
+* Run it on port 4200: the API only accepts browser requests from `http://localhost:4200` (CORS).
+* To try the UI without the backend, set `useMockService: true` in `frontend/src/environments/environment.development.ts`; it then shows built-in sample data and saves nothing.
 
 ---
 

@@ -176,7 +176,7 @@
                 </div>
                 <div class="info-item">
                   <span class="label">Date of Birth</span>
-                  <span class="value">{{ application.main_applicant.date_of_birth }}</span>
+                  <span class="value">{{ application.main_applicant.date_of_birth | slice:0:10 }}</span>
                 </div>
                 <div class="info-item">
                   <span class="label">SIN</span>
@@ -287,6 +287,133 @@
             <div class="financial-section expenses">
               <h4>Monthly Expenses</h4>
               <div class="financial-items">
-                <div class="financial-item" *ngIf="application.main_applicant.monthly_expenses.utilities">
+                <div class="financial-item" *ngIf="application.main_applicant.monthly_expenses?.utilities">
                   <span>Utilities</span>
-                  <span>{{ formatCurrency(application.main_applicant.monthly_expenses.utilities) }}</span>
+                  <span>{{ formatCurrency(application.main_applicant.monthly_expenses!.utilities) }}</span>
+                </div>
+                <div class="financial-item" *ngIf="application.main_applicant.monthly_expenses?.property_taxs">
+                  <span>Property Taxes</span>
+                  <span>{{ formatCurrency(application.main_applicant.monthly_expenses!.property_taxs) }}</span>
+                </div>
+                <div class="financial-item" *ngIf="application.main_applicant.monthly_expenses?.child_support">
+                  <span>Child Support</span>
+                  <span>{{ formatCurrency(application.main_applicant.monthly_expenses!.child_support) }}</span>
+                </div>
+                <div class="financial-item" *ngIf="application.main_applicant.monthly_expenses?.groceries">
+                  <span>Groceries</span>
+                  <span>{{ formatCurrency(application.main_applicant.monthly_expenses!.groceries) }}</span>
+                </div>
+                <div class="financial-item" *ngIf="application.main_applicant.monthly_expenses?.car_insurence">
+                  <span>Car Insurance</span>
+                  <span>{{ formatCurrency(application.main_applicant.monthly_expenses!.car_insurence) }}</span>
+                </div>
+                <div class="financial-item" *ngIf="application.main_applicant.monthly_expenses?.car_payment">
+                  <span>Car Payment</span>
+                  <span>{{ formatCurrency(application.main_applicant.monthly_expenses!.car_payment) }}</span>
+                </div>
+                <div class="financial-item" *ngIf="application.main_applicant.monthly_expenses?.phone_bill">
+                  <span>Phone Bill</span>
+                  <span>{{ formatCurrency(application.main_applicant.monthly_expenses!.phone_bill) }}</span>
+                </div>
+                <div class="financial-item" *ngIf="application.main_applicant.monthly_expenses?.internet">
+                  <span>Internet</span>
+                  <span>{{ formatCurrency(application.main_applicant.monthly_expenses!.internet) }}</span>
+                </div>
+                <div class="financial-total">
+                  <span>Total Expenses</span>
+                  <span class="total-amount">{{ formatCurrency(getTotalExpenses()) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="financial-summary">
+            <div class="net-income" [class.positive]="getNetIncome() >= 0" [class.negative]="getNetIncome() < 0">
+              <span class="label">Net Monthly Income</span>
+              <span class="amount">{{ formatCurrency(getNetIncome()) }}</span>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Vehicles -->
+      <mat-card *ngIf="application.main_applicant.vehicle1 || application.main_applicant.vehicle2">
+        <mat-card-header>
+          <mat-card-title>
+            <mat-icon class="section-icon">directions_car</mat-icon>
+            Vehicles
+          </mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="vehicles-grid">
+            <div class="vehicle-item" *ngIf="application.main_applicant.vehicle1 as v">
+              <h4>Vehicle 1</h4>
+              <div class="vehicle-details"><span>{{ v.year }}</span><span>{{ v.make }}</span><span>{{ v.model }}</span></div>
+            </div>
+            <div class="vehicle-item" *ngIf="application.main_applicant.vehicle2 as v">
+              <h4>Vehicle 2</h4>
+              <div class="vehicle-details"><span>{{ v.year }}</span><span>{{ v.make }}</span><span>{{ v.model }}</span></div>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Existing Loans -->
+      <mat-card *ngIf="application.main_applicant.loan?.length">
+        <mat-card-header>
+          <mat-card-title>
+            <mat-icon class="section-icon">account_balance_wallet</mat-icon>
+            Existing Loans
+          </mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="loans-list">
+            <div class="loan-item" *ngFor="let loan of application.main_applicant.loan">
+              <div class="loan-info">
+                <span class="loan-institution">{{ loan.financial_institution }}</span>
+                <span class="loan-payment">{{ formatCurrency(loan.monthly_pymnt || 0) }} / month</span>
+              </div>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Documents -->
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>
+            <mat-icon class="section-icon">folder</mat-icon>
+            Documents
+          </mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <p class="help-text">PDF files, stored in S3. Uploading a file again replaces the old one.</p>
+          <div class="documents-grid">
+            <div class="document-item" *ngFor="let fileType of availableFileTypes" [class.uploaded]="isFileUploaded(fileType)">
+              <div class="document-header">
+                <div class="document-info">
+                  <mat-icon class="document-icon">{{ isFileUploaded(fileType) ? 'check_circle' : 'description' }}</mat-icon>
+                  <div class="document-details">
+                    <h4>{{ getFileDisplayName(fileType) }}</h4>
+                    <span class="upload-status">{{ isFileUploaded(fileType) && !uploadProgress[fileType] ? 'Uploaded' : getUploadStatus(fileType) }}</span>
+                  </div>
+                </div>
+                <div class="document-actions">
+                  <input #fileInput type="file" accept="application/pdf" hidden (change)="onFileSelected($event, fileType)">
+                  <button mat-stroked-button color="primary" (click)="fileInput.click()" [disabled]="(uploadProgress[fileType] && uploadProgress[fileType].uploading)">
+                    <mat-icon>upload</mat-icon>
+                    {{ isFileUploaded(fileType) ? 'Replace' : 'Upload' }}
+                  </button>
+                  <button mat-button *ngIf="isFileUploaded(fileType)" (click)="downloadFile(fileType)">
+                    <mat-icon>download</mat-icon>
+                    Download
+                  </button>
+                </div>
+              </div>
+              <mat-progress-bar *ngIf="(uploadProgress[fileType] && uploadProgress[fileType].uploading)" class="upload-progress" mode="determinate" [value]="uploadProgress[fileType].progress"></mat-progress-bar>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>

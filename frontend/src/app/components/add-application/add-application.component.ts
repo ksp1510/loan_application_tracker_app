@@ -5,6 +5,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MaterialModule } from '../../shared/material.module';
 import { ApplicationService } from '../../services/application.service';
 import { ApplicantFormComponent } from '../applicant-form/applicant-form.component';
+import { toApplicationPayload } from './application-payload';
 
 // Custom Validators
 function canadianPostalCodeValidator(control: AbstractControl) {
@@ -119,12 +120,17 @@ export class AddApplicationComponent implements OnInit {
       const coApplicantGroup = this.applicationForm.get('co_applicant');
       
       if (hasCoApplicant) {
+        coApplicantGroup?.enable();
         this.setValidatorsForApplicant(coApplicantGroup as FormGroup, true);
       } else {
         this.clearValidatorsForApplicant(coApplicantGroup as FormGroup);
         coApplicantGroup?.reset();
+        coApplicantGroup?.disable();
       }
     });
+
+    // The toggle starts off, so the hidden co-applicant fields must not block submitting.
+    this.applicationForm.get('co_applicant')?.disable();
   }
 
   private createApplicantFormGroup(): FormGroup {
@@ -290,19 +296,8 @@ export class AddApplicationComponent implements OnInit {
 
     this.isSubmitting = true;
     
-    // Prepare data for submission
-    const formData = { ...this.applicationForm.value };
-    
-    // Remove co_applicant if not needed
-    if (!formData.hasCoApplicant) {
-      delete formData.co_applicant;
-    }
-    delete formData.hasCoApplicant;
-
-    // Clean up empty loans
-    if (!formData.loan || formData.loan.length === 0) {
-      delete formData.loan;
-    }
+    // Shape the form value the way the API expects (see application-payload.ts)
+    const formData = toApplicationPayload(this.applicationForm.getRawValue());
 
     this.applicationService.createApplication(formData).subscribe({
       next: (response) => {

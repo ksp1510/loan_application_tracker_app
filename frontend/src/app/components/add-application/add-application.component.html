@@ -2,7 +2,7 @@
 <div class="form-container">
   <mat-card class="form-card">
     <mat-card-title>Loan Application</mat-card-title>
-    <mat-card-content [formGroup]="applicationForm" [@formFadeIn]>
+    <mat-card-content [formGroup]="applicationForm">
 
       <!-- Application Summary Fields -->
       <div class="summary-row form-row">
@@ -46,7 +46,7 @@
       </div>
 
       <!-- Main Applicant Section -->
-      <div class="section-card" [@formFadeIn]>
+      <div class="section-card">
         <h3 class="section-title">Main Applicant</h3>
         <app-applicant-form [group]="$any(applicationForm.get('main_applicant'))"></app-applicant-form>
       </div>
@@ -54,7 +54,7 @@
       <!-- Toggle Co-Applicant -->
       <mat-slide-toggle formControlName="hasCoApplicant">Add Co-Applicant</mat-slide-toggle>
       @if (applicationForm.get('hasCoApplicant')?.value) {
-        <div class="section-card" [@formFadeIn]>
+        <div class="section-card">
           <h3 class="section-title">Co-Applicant</h3>
           <app-applicant-form [group]="$any(applicationForm.get('co_applicant'))"></app-applicant-form>
         </div>
