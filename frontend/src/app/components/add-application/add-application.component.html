@@ -48,7 +48,7 @@
       <!-- Main Applicant Section -->
       <div class="section-card" [@formFadeIn]>
         <h3 class="section-title">Main Applicant</h3>
-        <app-applicant-form [formGroup]="$any(applicationForm.get('main_applicant'))"></app-applicant-form>
+        <app-applicant-form [group]="$any(applicationForm.get('main_applicant'))"></app-applicant-form>
       </div>
 
       <!-- Toggle Co-Applicant -->
@@ -56,7 +56,7 @@
       @if (applicationForm.get('hasCoApplicant')?.value) {
         <div class="section-card" [@formFadeIn]>
           <h3 class="section-title">Co-Applicant</h3>
-          <app-applicant-form [formGroup]="$any(applicationForm.get('co_applicant'))"></app-applicant-form>
+          <app-applicant-form [group]="$any(applicationForm.get('co_applicant'))"></app-applicant-form>
         </div>
       }
 

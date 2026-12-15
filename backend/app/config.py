@@ -1,6 +1,5 @@
 import os
 
-import motor.motor_asyncio  # MongoDB async driver
 from dotenv import load_dotenv
 
 # Load environment variables from `.env` file
@@ -13,9 +12,6 @@ S3_BUCKET = os.getenv("S3_BUCKET")
 
 
 # MongoDB Configuration
-MONGODB_URL = os.getenv("MONGODB_URL")
-DATABASE_NAME = os.getenv("DB_NAME")
+MONGODB_URL = os.getenv("MONGODB_URL", "mongodb://localhost:27017")
+DATABASE_NAME = os.getenv("DB_NAME", "loan_tracker")
 
-# Database and client setup
-client = motor.motor_asyncio.AsyncIOMotorClient(MONGODB_URL)
-db = client[DATABASE_NAME]

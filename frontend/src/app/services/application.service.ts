@@ -80,6 +80,7 @@ export interface PaginatedResponse {
 @Injectable({ providedIn: 'root' })
 export class ApplicationService {
   private apiUrl = 'http://localhost:8000/applications'; // ✅ backend root
+  private reportUrl = 'http://localhost:8000/report';
 
   constructor(private http: HttpClient) {}
 
@@ -113,7 +114,7 @@ export class ApplicationService {
     return this.http.put<{ message: string }>(`${this.apiUrl}/${id}`, updates);
   }
 
-  // ✅ GET /applications/report?start_date=&end_date=&status=&page=&page_size=
+  // ✅ GET /report?start_date=&end_date=&status=&page=&page_size=
   getFilteredApplications(
     startDate?: string,
     endDate?: string,
@@ -129,10 +130,10 @@ export class ApplicationService {
     if (endDate) params = params.set('end_date', endDate);
     if (status) params = params.set('status', status);
 
-    return this.http.get<PaginatedResponse>(`${this.apiUrl}/report`, { params });
+    return this.http.get<PaginatedResponse>(this.reportUrl, { params });
   }
 
-  // ✅ GET /applications/report/download?format=pdf|excel
+  // ✅ GET /report/download?format=pdf|excel
   downloadReport(
     format: 'pdf' | 'excel',
     startDate?: string,
@@ -144,7 +145,7 @@ export class ApplicationService {
     if (endDate) params = params.set('end_date', endDate);
     if (status) params = params.set('status', status);
 
-    return this.http.get(`${this.apiUrl}/report/download`, {
+    return this.http.get(`${this.reportUrl}/download`, {
       params,
       responseType: 'blob'
     });

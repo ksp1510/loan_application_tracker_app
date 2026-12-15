@@ -17,6 +17,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from bson import ObjectId
+from bson.errors import InvalidId
 from fastapi import HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 
@@ -26,6 +27,7 @@ from app.utils.db.mongodb import db
 from app.utils.file_handler import (
     S3_BUCKET,
     build_s3_key,
+    delete_application_folder,
     download_file,
     s3_client,
     save_file,
@@ -37,6 +39,14 @@ from app.utils.reports.generator import generate_excel_report, generate_pdf_repo
 # -----------------------------------------------------------------------------
 # Query helpers
 # -----------------------------------------------------------------------------
+
+
+def to_object_id(app_id: str) -> ObjectId:
+    """Parse an application id, answering 404 (not a 500) when it isn't a valid ObjectId."""
+    try:
+        return ObjectId(app_id)
+    except (InvalidId, TypeError):
+        raise HTTPException(status_code=404, detail="Application not found") from None
 
 
 async def get_applications(status: str | None = None) -> list[dict]:
@@ -56,6 +66,14 @@ async def get_applications(status: str | None = None) -> list[dict]:
     query = {"status": status} if status else {}
     rows = await db.applications.find(query).to_list(length=None)
     return serialize_list(rows)
+
+
+async def get_application(app_id: str) -> dict:
+    """Return one application by id, or raise 404."""
+    doc = await db.applications.find_one({"_id": to_object_id(app_id)})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Application not found")
+    return serialize_document(doc)
 
 
 async def get_application_by_name(first_name: str, last_name: str) -> dict:
@@ -134,12 +152,27 @@ async def update_application(app_id: str, update: LoanApplicationUpdate) -> dict
         404 if the document doesn't exist.
     """
     result = await db.applications.update_one(
-        {"_id": ObjectId(app_id)},
+        {"_id": to_object_id(app_id)},
         {"$set": update.model_dump(exclude_unset=True)},
     )
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Application not found") from None
     return {"message": "Application updated"}
+
+
+async def delete_application(app_id: str) -> dict:
+    """
+    Delete an application and every file stored for it in S3.
+
+    Raises
+    ------
+    HTTPException
+        404 if the document doesn't exist.
+    """
+    first, last = await _get_app_names(app_id)
+    deleted_files = delete_application_folder(app_id, first, last)
+    await db.applications.delete_one({"_id": to_object_id(app_id)})
+    return {"message": "Application deleted", "deleted_files": deleted_files}
 
 
 # -----------------------------------------------------------------------------
@@ -161,7 +194,7 @@ async def _get_app_names(app_id: str) -> tuple[str, str]:
         404 if the application doesn't exist.
     """
 
-    doc = await db.applications.find_one({"_id": ObjectId(app_id)})
+    doc = await db.applications.find_one({"_id": to_object_id(app_id)})
     if not doc:
         raise HTTPException(status_code=404, detail="Application not found") from None
     first = doc.get("main_applicant", {}).get("first_name", "unknown")
@@ -189,7 +222,7 @@ async def upload_application_file(app_id: str, file: UploadFile, file_type: File
     return save_file(app_id, file, last, first, file_type)
 
 
-async def upload_multiple_files(app_id: str, files_map: Dict[str, UploadFile]) -> dict:
+async def upload_multiple_files(app_id: str, files_map: dict[str, UploadFile]) -> dict:
     """
     Upload multiple files (possibly different file types) in one call.
 
@@ -257,14 +290,14 @@ async def list_application_files(app_id: str, file_type: str | None = None) -> l
         Filenames such as ["contract.pdf", "proof_of_address.pdf"].
     """
     # 1) get applicant names to build the correct S3 folder
-    app_doc = await db.applications.find_one({"_id": ObjectId(app_id)})
+    app_doc = await db.applications.find_one({"_id": to_object_id(app_id)})
     if not app_doc:
         raise HTTPException(status_code=404, detail="Application not found") from None
 
     first = app_doc.get("main_applicant", {}).get("first_name", "unknown")
     last = app_doc.get("main_applicant", {}).get("last_name", "unknown")
 
-    prefix = build_s3_key(app_id, last, first)
+    prefix = build_s3_key(app_id, first_name=first, last_name=last)
 
     # 2) list with pagination
     keys: list[str] = []

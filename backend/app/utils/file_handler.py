@@ -57,7 +57,9 @@ S3_BUCKET = os.getenv("S3_BUCKET", "loan-application-documents-2025")
 # --------------------------------------------------------------------------------------
 
 
-def build_s3_key(app_id: str, first_name: str, last_name: str, file_type: FileType) -> str:
+def build_s3_key(
+    app_id: str, first_name: str, last_name: str, file_type: FileType | None = None
+) -> str:
     """
     Build the canonical S3 object key or key *prefix* for an application.
 
@@ -76,8 +78,10 @@ def build_s3_key(app_id: str, first_name: str, last_name: str, file_type: FileTy
     str
         Either "{last}_{first}_{id}/" (prefix) or ".../{file_type}.pdf" (object key).
     """
-    safe = f"{last_name.lower()}_{first_name.lower()}_{app_id}"
-    return f"{safe}/{file_type.value}.pdf"
+    prefix = f"{last_name.lower()}_{first_name.lower()}_{app_id}/"
+    if file_type is None:
+        return prefix
+    return f"{prefix}{file_type.value}.pdf"
 
 
 def validate_mime_type(file: UploadFile) -> None:
@@ -147,7 +151,7 @@ def download_file(
         500 for other S3 errors
     """
     try:
-        key = build_s3_key(app_id, first_name, last_name, file_type)
+        key = build_s3_key(app_id, first_name=first_name, last_name=last_name, file_type=file_type)
         file_stream = io.BytesIO()
         s3_client.download_fileobj(S3_BUCKET, key, file_stream)
         file_stream.seek(0)
@@ -156,9 +160,11 @@ def download_file(
             media_type="application/pdf",
             headers={"Content-Disposition": f"attachment; filename={file_type.value}.pdf"},
         )
-    except s3_client.exceptions.NoSuchKey:
-        raise HTTPException(status_code=404, detail="File not found in S3") from None
-    except (BotoCoreError, ClientError) as e:
+    except ClientError as e:
+        if e.response.get("Error", {}).get("Code") in ("404", "NoSuchKey", "NotFound"):
+            raise HTTPException(status_code=404, detail="File not found in S3") from None
+        raise HTTPException(status_code=500, detail=f"S3 error: {str(e)}") from e
+    except BotoCoreError as e:
         raise HTTPException(status_code=500, detail=f"S3 error: {str(e)}") from e
 
 
@@ -203,7 +209,6 @@ def list_files_for_application(app_id: str, last_name: str, first_name: str) -> 
         raise HTTPException(status_code=500, detail=f"S3 list error: {str(e)}") from e
 
 
-#Not implemented yet
 def delete_application_folder(app_id: str, first_name: str, last_name: str) -> int:
     """
     Delete *all* objects under an application's folder prefix.
@@ -217,7 +222,7 @@ def delete_application_folder(app_id: str, first_name: str, last_name: str) -> i
     -----
     - Useful for cascading deletes if you ever add an application DELETE endpoint.
     """
-    prefix = build_s3_key(app_id, last_name, first_name, file_type=None)
+    prefix = build_s3_key(app_id, first_name=first_name, last_name=last_name)
     deleted = 0
     continuation: str | None = None
 

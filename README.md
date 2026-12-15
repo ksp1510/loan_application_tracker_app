@@ -93,24 +93,34 @@ pip install -r requirements.txt
 
 #### Environment Variables (`.env`)
 
-Create a `.env` file inside `backend/`:
+Copy `backend/.env.example` to `backend/.env` and fill it in:
 
-ini
+```ini
 # MongoDB
-MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.xxxx.mongodb.net
-MONGODB_DB=Applicants
+MONGODB_URL=mongodb+srv://<username>:<password>@cluster0.xxxx.mongodb.net
+DB_NAME=loan_tracker
 
 # AWS S3
 AWS_ACCESS_KEY_ID=your_access_key
 AWS_SECRET_ACCESS_KEY=your_secret_key
 AWS_REGION=us-east-1
-AWS_S3_BUCKET=loan-application-files
-
+S3_BUCKET=loan-application-documents-2025
+```
 
 #### Run API Server
 
-bash
+```bash
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+#### Run the tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+The tests use an in-memory MongoDB (mongomock-motor) and a mocked S3 (moto), so they need no services or credentials.
 
 
 * API: `http://localhost:8000`
@@ -121,25 +131,31 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 ### 💻 Frontend Setup
 
-bash
+```bash
 cd frontend
 npm install
-ng serve --open
+npx ng serve --open
+```
 
 
 * App: `http://localhost:4200`
 
 ---
 
-## 🧪 Sample API Endpoints
+## 🧪 API Endpoints
 
-* `GET /applications` → List all applications
+* `GET /applications?status=` → List applications (optional status filter)
+* `GET /applications/search?first_name=&last_name=` → Find by applicant name (prefix, case-insensitive)
 * `GET /applications/{id}` → Get application by ID
 * `POST /applications` → Add new application
-* `PUT /applications/{id}` → Update application
-* `POST /applications/{id}/upload` → Upload file
+* `PUT|PATCH /applications/{id}` → Update application
+* `DELETE /applications/{id}` → Delete application and its stored files
+* `POST /applications/{id}/upload?file_type=` → Upload one PDF
+* `POST /applications/{id}/upload-multi-type` → Upload several typed PDFs
 * `GET /applications/{id}/files` → List files
-* `GET /applications/report?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD&status=FUNDED` → Generate filtered report
+* `GET /applications/{id}/download?file_type=` → Download a file
+* `GET /report?start_date=&end_date=&status=&page=&page_size=` → Paginated, filtered report
+* `GET /report/download?format=pdf|excel` → Download the report
 
 ---
 
@@ -156,7 +172,7 @@ npm install jspdf jspdf-autotable xlsx
 
 ## ✅ Future Enhancements
 
-* ✅ Auto-calc of first payment date
+* ⏳ Auto-calc of first payment date
 * ✅ Notes section for funding team
 * ✅ Priority rotation logic
 * ⏳ Authentication & roles
