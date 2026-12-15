@@ -14,6 +14,7 @@ Keep these pure: no DB or framework imports here.
 
 
 import io
+from collections.abc import Sequence
 
 from openpyxl import Workbook
 from reportlab.lib.pagesizes import letter

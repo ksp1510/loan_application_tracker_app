@@ -1,10 +1,10 @@
 fastapi==0.116.0
 uvicorn[standard]==0.30.0
-pydantic==2.11.7
+pydantic[email]==2.11.7
 pydantic-core==2.33.2
 motor==3.7.1            # async MongoDB driver
-bson==0.5.10            # BSON handling (if not using motor’s built-in)
 python-multipart==0.0.20 # file upload
 boto3==1.39.7           # AWS S3 file handling
 reportlab==4.4.3        # PDF reports
-openpyxl==3.1.42         # Excel reports
+openpyxl==3.1.5          # Excel reports
+python-dotenv>=1.0

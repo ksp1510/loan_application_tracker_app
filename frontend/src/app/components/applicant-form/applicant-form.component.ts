@@ -11,7 +11,7 @@ import { MaterialModule } from '../../shared/material.module';
   imports: [MaterialModule]
 })
 export class ApplicantFormComponent implements OnInit {
-  @Input() formGroup!: FormGroup;
+  @Input({ required: true }) group!: FormGroup;
 
   provinces = [
     'Alberta', 'British Columbia', 'Manitoba', 'New Brunswick',
@@ -30,18 +30,18 @@ export class ApplicantFormComponent implements OnInit {
   constructor() { }
 
   ngOnInit(): void {
-    if (!this.formGroup) {
+    if (!this.group) {
       console.error('FormGroup is required for ApplicantFormComponent');
     }
   }
 
   isFieldInvalid(fieldPath: string): boolean {
-    const field = this.formGroup.get(fieldPath);
+    const field = this.group.get(fieldPath);
     return !!(field && field.invalid && (field.dirty || field.touched));
   }
 
   getFieldError(fieldPath: string): string {
-    const field = this.formGroup.get(fieldPath);
+    const field = this.group.get(fieldPath);
     if (field?.errors) {
       const errors = field.errors;
       if (errors['required']) return 'This field is required';

@@ -18,7 +18,6 @@ import io
 from datetime import datetime
 from typing import Annotated, Optional
 
-from bson import ObjectId
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from motor.motor_asyncio import AsyncIOMotorDatabase
@@ -27,7 +26,7 @@ from app.constants import FileType
 from app.models.model import LoanApplicationBase, LoanApplicationUpdate
 from app.services import application_service
 from app.utils.db.mongodb import get_db
-from app.utils.file_handler import S3_BUCKET, download_file, s3_client
+
 from app.utils.helpers import serialize_document
 from app.utils.reports.generator import generate_excel_report, generate_pdf_report
 
@@ -69,6 +68,17 @@ async def get_application_by_name(
     return await application_service.get_application_by_name(first_name, last_name)
 
 
+@router.get("/applications/{app_id}")
+async def get_application(app_id: str) -> dict:
+    """
+    Fetch one application by id.
+
+    Raises:
+        HTTPException 404 if document not found.
+    """
+    return await application_service.get_application(app_id)
+
+
 @router.post("/applications")
 async def create_application(application: LoanApplicationBase) -> dict:
     """
@@ -99,6 +109,17 @@ async def update_application(app_id: str, application_update: LoanApplicationUpd
         HTTPException 404 if document not found.
     """
     return await application_service.update_application(app_id, application_update)
+
+
+@router.delete("/applications/{app_id}")
+async def delete_application(app_id: str) -> dict:
+    """
+    Delete an application and all of its stored files.
+
+    Raises:
+        HTTPException 404 if document not found.
+    """
+    return await application_service.delete_application(app_id)
 
 
 # =============================================================================
@@ -170,7 +191,6 @@ async def upload_multi_type_files(
 async def download_application_file(
     id: str,
     file_type: FileType = Query(...),
-    db: AsyncIOMotorDatabase = Depends(get_db),
 ) -> StreamingResponse:
     """
     Stream a file from S3 back to the client.
@@ -178,47 +198,20 @@ async def download_application_file(
     Returns:
         StreamingResponse with proper Content-Type and filename.
     """
-    application = await db.applications.find_one({"_id": ObjectId(id)})
-    first = application.get("main_applicant", {}).get("first_name", "unknown")
-    last = application.get("main_applicant", {}).get("last_name", "unknown")
-    if not application:
-        raise HTTPException(status_code=404, detail="Application not found")
-
-    return download_file(id, last, first, file_type)
+    return await application_service.download_application_file(id, file_type)
 
 
 @router.get("/applications/{application_id}/files", response_model=list[str])
 async def list_files(
-    application_id: str, 
-    db: AsyncIOMotorDatabase = Depends(get_db)) -> list[str]:
+    application_id: str, file_type: Optional[str] = None
+) -> list[str]:
     """
     List logical file names for a given application.
 
     Returns:
         A list of user-facing file labels (e.g., ["contract.pdf", "proof_of_address.pdf"]).
     """
-    try:
-        # Get applicant names from DB
-        application = await db.applications.find_one({"_id": ObjectId(application_id)})
-        if not application:
-            raise HTTPException(status_code=404, detail="Application not found")
-
-        last_name = application.get("main_applicant", {}).get("last_name", "unknown").lower()
-        first_name = application.get("main_applicant", {}).get("first_name", "unknown").lower()
-
-        applicant_name = f"{last_name}_{first_name}"
-        prefix = f"{applicant_name}_{application_id}/"
-
-        response = s3_client.list_objects_v2(Bucket=S3_BUCKET, Prefix=prefix)
-
-        if "Contents" not in response:
-            return []
-
-        filenames = [obj["Key"].split("/", 1)[-1] for obj in response["Contents"]]
-        return filenames
-
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error listing S3 files: {str(e)}") from e
+    return await application_service.list_application_files(application_id, file_type)
 
 
 

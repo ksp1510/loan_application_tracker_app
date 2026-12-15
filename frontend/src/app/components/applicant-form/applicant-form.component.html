@@ -1,5 +1,5 @@
 <!-- applicant-form.component.html -->
-<div class="applicant-form" [formGroup]="formGroup">
+<div class="applicant-form" [formGroup]="group">
     <!-- Personal Information -->
     <div class="form-section">
       <h4>Personal Information</h4>
@@ -95,7 +95,8 @@
     </div>
   
     <!-- Address Information -->
-    <div class="form-section" formGroupName="address">
+    <div class="form-section">
+      <ng-container formGroupName="address">
       <h4>Address</h4>
       <div class="form-row">
         <mat-form-field appearance="outline" class="full-width">
@@ -136,6 +137,7 @@
           </mat-error>
         </mat-form-field>
       </div>
+      </ng-container>
   
       <div class="form-row">
         <mat-form-field appearance="outline" class="form-field">
